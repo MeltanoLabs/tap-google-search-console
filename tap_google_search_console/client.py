@@ -55,6 +55,7 @@ class GoogleSearchConsoleStream(Stream):
     name: str
     dimensions: tuple[str, ...]
     replication_key = "date"
+    is_timestamp_replication_key = True
     agg_type: AggType = AggType.auto
     schema = StreamSchema(SchemaDirectory(schemas))
 
@@ -96,18 +97,11 @@ class GoogleSearchConsoleStream(Stream):
             "dataState": self.datastate,
         }
 
-    def _get_query_dates(self, input_ts: str | None) -> list[str]:
-        if not input_ts:
-            input_ts = "2024-01-01"
-
-        backfill = self.config["backfill_days"]
-
+    def _get_query_dates(self, start: dt.datetime) -> list[str]:
         # add in a couple days to cover overlap
-        starting_ts = dt.datetime.fromisoformat(input_ts) - dt.timedelta(
-            days=backfill,
-        )
-        delta = dt.datetime.fromisoformat(self.end_date) - starting_ts  # ty: ignore[unsupported-operator]
-        return [(starting_ts + dt.timedelta(days=d)).date().isoformat() for d in range(delta.days)]
+        starting_date = start.date() - dt.timedelta(days=self.config["backfill_days"])
+        delta = dt.date.fromisoformat(self.end_date) - starting_date
+        return [(starting_date + dt.timedelta(days=d)).isoformat() for d in range(delta.days)]
 
     @override
     def get_records(
@@ -115,8 +109,8 @@ class GoogleSearchConsoleStream(Stream):
         context: Context | None,
     ) -> Generator[dict, None, None]:
         """Yields records from the API call."""
-        ts = self.get_starting_replication_key_value(context)
-        for day in self._get_query_dates(ts):
+        start = self.get_starting_timestamp(context)
+        for day in self._get_query_dates(start):  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
             body = self._get_request_body(day)
             self.logger.debug(f"Syncing data for {day}")
             step = 0
@@ -146,8 +140,8 @@ class GoogleSearchConsoleStream(Stream):
         context: Context | None,
     ) -> Generator[dict, None, None]:
         """Yields raw records from the API call, keeping the 'keys' field."""
-        ts = self.get_starting_replication_key_value(context)
-        for day in self._get_query_dates(ts):
+        start = self.get_starting_timestamp(context)
+        for day in self._get_query_dates(start):  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
             body = self._get_request_body(day)
             self.logger.debug(f"Syncing raw data for {day}")
             step = 0
