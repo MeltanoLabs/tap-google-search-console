@@ -19,13 +19,55 @@ plugins:
     config:
       start_date: '2010-01-01T00:00:00Z'
     settings:
-    - name: start_date
+    - name: oauth_credentials
+      kind: object
+      label: OAuth Credentials
+      description: Google OAuth credentials - required when `client_secrets` is not set
+    - name: oauth_credentials.refresh_proxy_url
       kind: string
-    - name: client_secrets
+      label: Refresh Proxy URL
+      description: URL of a proxy that refreshes the access token
+    - name: oauth_credentials.refresh_proxy_url_auth
       kind: string
+      label: Refresh Proxy URL Auth
+      description: "`Authorization` header value for the refresh proxy request"
+      sensitive: true
+    - name: oauth_credentials.access_token
+      kind: string
+      label: Access Token
+      description: Google OAuth2 access token
+      sensitive: true
+    - name: oauth_credentials.refresh_token
+      kind: string
+      label: Refresh Token
+      description: Google OAuth2 refresh token
       sensitive: true
     - name: site_url
       kind: string
+      label: Site URL
+      description: Search Console property to sync, such as `sc-domain:example.com`
+    - name: client_secrets
+      kind: string
+      label: Client Secrets
+      description: Google service account key, as JSON or as a path to a JSON file - required when `oauth_credentials` is not set
+      sensitive: true
+    - name: start_date
+      kind: date_iso8601
+      label: Start Date
+      description: Date to start the sync from
+    - name: include_freshest_data
+      kind: boolean
+      label: Include Freshest Data
+      description: Whether to include the fresh data of the most recent days, which can still change
+      value: true
+    - name: backfill_days
+      kind: integer
+      label: Backfill Days
+      description: Number of days before the bookmark to read again on each sync
+      value: 3
+    settings_group_validation:
+    - [site_url, client_secrets]
+    - [site_url, oauth_credentials]
   loaders:
   - name: target-jsonl
     variant: andyh1203

@@ -102,14 +102,14 @@ class TapGoogleSearchConsole(Tap):
                     "refresh_proxy_url",
                     th.StringType,
                     title="Refresh Proxy URL",
-                    description="Proxy URL to support token refresh without a client ID/secret",
+                    description="URL of a proxy that refreshes the access token",
                 ),
                 th.Property(
                     "refresh_proxy_url_auth",
                     th.StringType,
                     secret=True,
                     title="Refresh Proxy URL Auth",
-                    description="Authorization for proxy URL",
+                    description="`Authorization` header value for the refresh proxy request",
                 ),
                 th.Property(
                     "access_token",
@@ -126,34 +126,48 @@ class TapGoogleSearchConsole(Tap):
                     description="Google OAuth2 refresh token",
                 ),
             ),
+            title="OAuth Credentials",
+            description="Google OAuth credentials - required when `client_secrets` is not set",
         ),
         th.Property(
             "site_url",
             th.StringType,
             required=True,
-            description="Project IDs to replicate",
+            title="Site URL",
+            description="Search Console property to sync, such as `sc-domain:example.com`",
         ),
         th.Property(
             "client_secrets",
             th.StringType,
-            description="Google Analytics Client Secrets Dictionary",
+            secret=True,
+            title="Client Secrets",
+            description=(
+                "Google service account key, as JSON or as a path to a JSON file - "
+                "required when `oauth_credentials` is not set"
+            ),
         ),
         th.Property(
             "start_date",
             th.DateTimeType,
-            description="The earliest record date to sync",
+            title="Start Date",
+            description="Date to start the sync from",
             default="2017-01-01",
         ),
         th.Property(
             "include_freshest_data",
             th.BooleanType,
-            description="Include freshest data as detailed here: https://developers.google.com/search/blog/2019/09/search-performance-fresh-data",
+            title="Include Freshest Data",
+            description=(
+                "Whether to include the [fresh data](https://developers.google.com/search/blog/2019/09/search-performance-fresh-data) "  # noqa: E501
+                "of the most recent days, which can still change"
+            ),
             default=True,
         ),
         th.Property(
             "backfill_days",
             th.IntegerType,
-            description="Used to backfill the last N days when using fresh data to ensure corrections are applied",  # noqa: E501
+            title="Backfill Days",
+            description="Number of days before the bookmark to read again on each sync",
             default=3,
         ),
     ).to_dict()
