@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Meltano.
+
 """Tests the paging of Search Analytics rows."""
 
 from __future__ import annotations

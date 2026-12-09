@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Meltano.
+
 """GoogleSearchConsole entry point."""
 
 from __future__ import annotations

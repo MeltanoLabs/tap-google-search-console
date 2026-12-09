@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Meltano.
+
 """Custom client handling, including google-search-consoleStream base class."""
 
 # ruff: noqa: ANN002, ANN003, G004
