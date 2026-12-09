@@ -20,6 +20,7 @@ API_VERSION = "v1"
 NOW = datetime.datetime.now(tz=datetime.timezone.utc).date()
 
 BLOCK_SIZE = 25000
+NUM_RETRIES = 5
 
 
 class DataState(Enum):
@@ -119,7 +120,7 @@ class GoogleSearchConsoleStream(Stream):
                     siteUrl=self.config["site_url"],
                     body=body,
                 )
-                resp = query.execute()
+                resp = query.execute(num_retries=NUM_RETRIES)
 
                 site_url = self.get_site_url(self.config["site_url"])
 
@@ -150,7 +151,7 @@ class GoogleSearchConsoleStream(Stream):
                     siteUrl=self.config["site_url"],
                     body=body,
                 )
-                resp = query.execute()
+                resp = query.execute(num_retries=NUM_RETRIES)
 
                 site_url = self.get_site_url(self.config["site_url"])
 
