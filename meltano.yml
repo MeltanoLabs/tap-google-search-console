@@ -55,10 +55,11 @@ plugins:
       kind: date_iso8601
       label: Start Date
       description: Date to start the sync from
+      value: "2017-01-01"
     - name: include_freshest_data
       kind: boolean
       label: Include Freshest Data
-      description: Whether to include the fresh data of the most recent days, which can still change
+      description: Whether to include the [fresh data](https://developers.google.com/search/blog/2019/09/search-performance-fresh-data) of the most recent days, which can still change
       value: true
     - name: backfill_days
       kind: integer
