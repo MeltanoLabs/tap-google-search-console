@@ -25,6 +25,8 @@ else:
     from typing_extensions import override
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from google.auth.transport import Request, Response
 
 SCOPES = [
@@ -36,17 +38,28 @@ API_SERVICE_NAME = "searchconsole"
 API_VERSION = "v1"
 
 
-class ProxyOAuthCredentials(credentials.Credentials):  # noqa: DTZ005
+class ProxyOAuthCredentials(credentials.Credentials):
+    """Google OAuth credentials that refresh the access token through a proxy."""
+
     def __init__(
         self,
         token: str | None,
         refresh_token: str | None,
         refresh_proxy_url: str | None,
         refresh_proxy_url_auth: str | None,
-    ):
-        def refresh_handler(request: Request, scopes):
+    ) -> None:
+        """Initialise the credentials with the token and the proxy that refreshes it."""
+
+        # google-auth passes `scopes` by keyword
+        def refresh_handler(
+            request: Request,
+            scopes: Sequence[str],  # noqa: ARG001
+        ) -> tuple[str, datetime]:
             if not refresh_proxy_url or not refresh_token:
-                msg = "Insufficient config for proxy token refresh - 'refresh_proxy_url' and 'refresh_token' required"
+                msg = (
+                    "Insufficient config for proxy token refresh - "
+                    "'refresh_proxy_url' and 'refresh_token' required"
+                )
                 raise ValueError(msg)
 
             response: Response = request(
@@ -69,7 +82,7 @@ class ProxyOAuthCredentials(credentials.Credentials):  # noqa: DTZ005
 
             data: dict = json.loads(response.data)
             access_token = data["access_token"]
-            expiry = datetime.now() + timedelta(seconds=data["expires_in"])
+            expiry = datetime.now() + timedelta(seconds=data["expires_in"])  # noqa: DTZ005
 
             return access_token, expiry
 
