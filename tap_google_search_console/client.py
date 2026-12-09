@@ -1,24 +1,34 @@
+# Copyright (c) 2026 Meltano.
+
 """Custom client handling, including google-search-consoleStream base class."""
 
 # ruff: noqa: ANN002, ANN003, G004
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
+import sys
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
+from singer_sdk import SchemaDirectory, StreamSchema
 from singer_sdk.streams import Stream
+
+from tap_google_search_console import schemas
+
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from pathlib import Path
 
     from singer_sdk.helpers.types import Context
 
 API_SERVICE_NAME = "searchconsole"
 API_VERSION = "v1"
-NOW = datetime.datetime.now(tz=datetime.timezone.utc).date()
+NOW = dt.datetime.now(tz=dt.timezone.utc).date()
 
 BLOCK_SIZE = 25000
 NUM_RETRIES = 5
@@ -46,6 +56,7 @@ class GoogleSearchConsoleStream(Stream):
     dimensions: tuple[str, ...]
     replication_key = "date"
     agg_type: AggType = AggType.auto
+    schema = StreamSchema(SchemaDirectory(schemas))
 
     def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         self.service = kwargs.pop("service")
@@ -71,11 +82,7 @@ class GoogleSearchConsoleStream(Stream):
     def datastate(self) -> str:
         """Return enum corresponding to whether API should include."""
         """freshest data or not."""
-        choice = (
-            DataState.all
-            if self.config.get("include_freshest_data")
-            else DataState.final
-        )
+        choice = DataState.all if self.config.get("include_freshest_data") else DataState.final
         return choice.name
 
     def _get_request_body(self, day: str) -> dict:
@@ -96,15 +103,13 @@ class GoogleSearchConsoleStream(Stream):
         backfill = self.config["backfill_days"]
 
         # add in a couple days to cover overlap
-        starting_ts = datetime.datetime.fromisoformat(input_ts) - datetime.timedelta(
+        starting_ts = dt.datetime.fromisoformat(input_ts) - dt.timedelta(
             days=backfill,
         )
-        delta = datetime.datetime.fromisoformat(self.end_date) - starting_ts
-        return [
-            (starting_ts + datetime.timedelta(days=d)).date().isoformat()
-            for d in range(delta.days)
-        ]
+        delta = dt.datetime.fromisoformat(self.end_date) - starting_ts  # ty: ignore[unsupported-operator]
+        return [(starting_ts + dt.timedelta(days=d)).date().isoformat() for d in range(delta.days)]
 
+    @override
     def get_records(
         self,
         context: Context | None,
@@ -170,8 +175,3 @@ class GoogleSearchConsoleStream(Stream):
                     step += 1
                 else:
                     break
-
-    @property
-    def schema_filepath(self) -> Path | None:
-        """Return schema filepath."""
-        return super().schema_filepath

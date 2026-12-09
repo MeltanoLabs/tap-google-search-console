@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Meltano.
+
 """Tests the paging of Search Analytics rows."""
 
 from __future__ import annotations
@@ -39,4 +41,4 @@ def test_reads_every_page_of_a_day() -> None:
 
     queries = [record["query"] for record in stream.get_records(None)]
 
-    assert sorted(queries) == sorted(query for _, query in rows)  # noqa: S101
+    assert sorted(queries) == sorted(query for _, query in rows)

@@ -1,22 +1,32 @@
+# Copyright (c) 2026 Meltano.
+
 """google-search-console tap class."""
 
 from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from google.auth import exceptions
 from google.oauth2 import credentials, service_account
-from googleapiclient.discovery import build
+from googleapiclient.discovery import build  # type: ignore[import-untyped]
 from singer_sdk import Tap
 from singer_sdk import typing as th  # JSON schema typing helpers
 
 from tap_google_search_console import streams
 
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
+
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from google.auth.transport import Request, Response
 
 SCOPES = [
@@ -28,17 +38,28 @@ API_SERVICE_NAME = "searchconsole"
 API_VERSION = "v1"
 
 
-class ProxyOAuthCredentials(credentials.Credentials):  # noqa: DTZ005
+class ProxyOAuthCredentials(credentials.Credentials):
+    """Google OAuth credentials that refresh the access token through a proxy."""
+
     def __init__(
         self,
         token: str | None,
         refresh_token: str | None,
         refresh_proxy_url: str | None,
         refresh_proxy_url_auth: str | None,
-    ):
-        def refresh_handler(request: Request, scopes):
+    ) -> None:
+        """Initialise the credentials with the token and the proxy that refreshes it."""
+
+        # google-auth passes `scopes` by keyword
+        def refresh_handler(
+            request: Request,
+            scopes: Sequence[str],  # noqa: ARG001
+        ) -> tuple[str, datetime]:
             if not refresh_proxy_url or not refresh_token:
-                msg = "Insufficient config for proxy token refresh - 'refresh_proxy_url' and 'refresh_token' required"
+                msg = (
+                    "Insufficient config for proxy token refresh - "
+                    "'refresh_proxy_url' and 'refresh_token' required"
+                )
                 raise ValueError(msg)
 
             response: Response = request(
@@ -61,7 +82,7 @@ class ProxyOAuthCredentials(credentials.Credentials):  # noqa: DTZ005
 
             data: dict = json.loads(response.data)
             access_token = data["access_token"]
-            expiry = datetime.now() + timedelta(seconds=data["expires_in"])
+            expiry = datetime.now() + timedelta(seconds=data["expires_in"])  # noqa: DTZ005
 
             return access_token, expiry
 
@@ -145,8 +166,7 @@ class TapGoogleSearchConsole(Tap):
                 token=oauth_credentials.get("access_token"),
                 refresh_token=oauth_credentials.get("refresh_token"),
                 refresh_proxy_url=oauth_credentials.get("refresh_proxy_url"),
-                refresh_proxy_url_auth=oauth_credentials.get(
-                    "refresh_proxy_url_auth"),
+                refresh_proxy_url_auth=oauth_credentials.get("refresh_proxy_url_auth"),
             )
 
         client_secrets_raw = self.config["client_secrets"]
@@ -161,6 +181,7 @@ class TapGoogleSearchConsole(Tap):
             scopes=SCOPES,
         )
 
+    @override
     def discover_streams(self) -> list[streams.GoogleSearchConsoleStream]:
         """Return a list of discovered streams.
 
