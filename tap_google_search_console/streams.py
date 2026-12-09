@@ -15,8 +15,6 @@ else:
     from typing_extensions import override
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
-
     from singer_sdk.helpers.types import Context
 
 
@@ -84,9 +82,5 @@ class PerformanceReportKeys(GoogleSearchConsoleStream):
     agg_type = AggType.auto
 
     @override
-    def get_records(
-        self,
-        context: Context | None,
-    ) -> Generator[dict, None, None]:
-        """Yield raw API data keeping 'keys' in each row."""
-        yield from self.get_raw_records(context)
+    def post_process(self, row: dict, context: Context | None = None) -> dict:
+        return row | dict(zip(self.dimensions, row["keys"], strict=False))

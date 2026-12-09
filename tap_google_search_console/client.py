@@ -2,7 +2,7 @@
 
 """Custom client handling, including google-search-consoleStream base class."""
 
-# ruff: noqa: ANN002, ANN003, G004
+# ruff: noqa: ANN002, ANN003
 
 from __future__ import annotations
 
@@ -64,26 +64,15 @@ class GoogleSearchConsoleStream(Stream):
         super().__init__(*args, **kwargs)
         self._primary_keys = [*self.dimensions, "site_url"]
 
-    @property
-    def start_date(self) -> str:
-        """Return start date for data."""
-        return self.config["start_date"]
-
-    @property
-    def end_date(self) -> str:
-        """Return end date for data."""
-        return self.config.get("end_date", NOW).isoformat()
-
     @staticmethod
     def get_site_url(full_url: str) -> str:
-        """Return"""
+        """Return the site URL without its property type prefix."""
         return full_url.partition(":")[-1]
 
     @property
     def datastate(self) -> str:
-        """Return enum corresponding to whether API should include."""
-        """freshest data or not."""
-        choice = DataState.all if self.config.get("include_freshest_data") else DataState.final
+        """Return whether the API includes the freshest data or only the final data."""
+        choice = DataState.all if self.config["include_freshest_data"] else DataState.final
         return choice.name
 
     def _get_request_body(self, day: str) -> dict:
@@ -100,7 +89,7 @@ class GoogleSearchConsoleStream(Stream):
     def _get_query_dates(self, start: dt.datetime) -> list[str]:
         # add in a couple days to cover overlap
         starting_date = start.date() - dt.timedelta(days=self.config["backfill_days"])
-        delta = dt.date.fromisoformat(self.end_date) - starting_date
+        delta = NOW - starting_date
         return [(starting_date + dt.timedelta(days=d)).isoformat() for d in range(delta.days)]
 
     @override
@@ -109,10 +98,11 @@ class GoogleSearchConsoleStream(Stream):
         context: Context | None,
     ) -> Generator[dict, None, None]:
         """Yields records from the API call."""
+        site_url = self.get_site_url(self.config["site_url"])
         start = self.get_starting_timestamp(context)
         for day in self._get_query_dates(start):  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
             body = self._get_request_body(day)
-            self.logger.debug(f"Syncing data for {day}")
+            self.logger.debug("Syncing data for %s", day)
             step = 0
             while True:
                 body["startRow"] = BLOCK_SIZE * step
@@ -122,50 +112,15 @@ class GoogleSearchConsoleStream(Stream):
                 )
                 resp = query.execute(num_retries=NUM_RETRIES)
 
-                site_url = self.get_site_url(self.config["site_url"])
-
                 if rows := resp.get("rows"):
                     for row in rows:
-                        dim_values = row.pop("keys")
-                        for k, v in zip(self.dimensions, dim_values, strict=False):
-                            row[k] = v
                         row["site_url"] = site_url
                         yield row
                     step += 1
                 else:
                     break
 
-    def get_raw_records(
-        self,
-        context: Context | None,
-    ) -> Generator[dict, None, None]:
-        """Yields raw records from the API call, keeping the 'keys' field."""
-        start = self.get_starting_timestamp(context)
-        for day in self._get_query_dates(start):  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-            body = self._get_request_body(day)
-            self.logger.debug(f"Syncing raw data for {day}")
-            step = 0
-            while True:
-                body["startRow"] = BLOCK_SIZE * step
-                query = self.service.searchanalytics().query(
-                    siteUrl=self.config["site_url"],
-                    body=body,
-                )
-                resp = query.execute(num_retries=NUM_RETRIES)
-
-                site_url = self.get_site_url(self.config["site_url"])
-
-                if rows := resp.get("rows"):
-                    for row in rows:
-                        row["site_url"] = site_url
-                        if self.dimensions and "date" in self.dimensions:
-                            date_index = self.dimensions.index("date")
-                            try:
-                                row["date"] = row["keys"][date_index]
-                            except (IndexError, KeyError):
-                                row["date"] = day  # fallback to API day
-
-                        yield row
-                    step += 1
-                else:
-                    break
+    @override
+    def post_process(self, row: dict, context: Context | None = None) -> dict:
+        keys = row.pop("keys")
+        return row | dict(zip(self.dimensions, keys, strict=False))
