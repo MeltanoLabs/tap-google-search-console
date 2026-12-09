@@ -23,7 +23,7 @@ class _SearchAnalytics:
         rows = self.rows if body["startDate"] == self.day else []
         page = rows[body["startRow"] : body["startRow"] + body["rowLimit"]]
         response = {"rows": [{"keys": list(keys), "clicks": 1} for keys in page]}
-        return SimpleNamespace(execute=lambda: response if page else {})
+        return SimpleNamespace(execute=lambda **_: response if page else {})
 
 
 def test_reads_every_page_of_a_day() -> None:
