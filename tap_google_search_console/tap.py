@@ -6,17 +6,23 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime, timedelta
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
 from google.auth import exceptions
 from google.oauth2 import credentials, service_account
-from googleapiclient.discovery import build
+from googleapiclient.discovery import build  # type: ignore[import-untyped]
 from singer_sdk import Tap
 from singer_sdk import typing as th  # JSON schema typing helpers
 
 from tap_google_search_console import streams
+
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
 
 if TYPE_CHECKING:
     from google.auth.transport import Request, Response
@@ -162,6 +168,7 @@ class TapGoogleSearchConsole(Tap):
             scopes=SCOPES,
         )
 
+    @override
     def discover_streams(self) -> list[streams.GoogleSearchConsoleStream]:
         """Return a list of discovered streams.
 

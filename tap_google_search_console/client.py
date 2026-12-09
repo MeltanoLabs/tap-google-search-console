@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import sys
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
@@ -14,6 +15,11 @@ from singer_sdk import SchemaDirectory, StreamSchema
 from singer_sdk.streams import Stream
 
 from tap_google_search_console import schemas
+
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -100,9 +106,10 @@ class GoogleSearchConsoleStream(Stream):
         starting_ts = dt.datetime.fromisoformat(input_ts) - dt.timedelta(
             days=backfill,
         )
-        delta = dt.datetime.fromisoformat(self.end_date) - starting_ts
+        delta = dt.datetime.fromisoformat(self.end_date) - starting_ts  # ty: ignore[unsupported-operator]
         return [(starting_ts + dt.timedelta(days=d)).date().isoformat() for d in range(delta.days)]
 
+    @override
     def get_records(
         self,
         context: Context | None,

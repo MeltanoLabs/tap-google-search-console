@@ -4,9 +4,15 @@
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
 from tap_google_search_console.client import AggType, GoogleSearchConsoleStream
+
+if sys.version_info >= (3, 12):
+    from typing import override
+else:
+    from typing_extensions import override
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -77,6 +83,7 @@ class PerformanceReportKeys(GoogleSearchConsoleStream):
     # Use auto aggregation type (byProperty is invalid for multi-dimension)
     agg_type = AggType.auto
 
+    @override
     def get_records(
         self,
         context: Context | None,
