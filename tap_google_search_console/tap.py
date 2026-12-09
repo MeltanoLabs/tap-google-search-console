@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
@@ -82,7 +82,9 @@ class ProxyOAuthCredentials(credentials.Credentials):
 
             data: dict = json.loads(response.data)
             access_token = data["access_token"]
-            expiry = datetime.now() + timedelta(seconds=data["expires_in"])  # noqa: DTZ005
+            # google-auth compares the expiry with the UTC time without a time zone
+            now = datetime.now(tz=timezone.utc).replace(tzinfo=None)
+            expiry = now + timedelta(seconds=data["expires_in"])
 
             return access_token, expiry
 
