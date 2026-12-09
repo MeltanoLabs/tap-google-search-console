@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Generator
+from typing import TYPE_CHECKING
 
 from tap_google_search_console.client import AggType, GoogleSearchConsoleStream
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
     from singer_sdk.helpers.types import Context
 
 SCHEMAS_DIR = Path(__file__).parent / Path("./schemas")

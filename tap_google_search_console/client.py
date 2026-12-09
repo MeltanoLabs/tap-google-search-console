@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import datetime
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Generator
+from typing import TYPE_CHECKING
 
 from singer_sdk.streams import Stream
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
     from pathlib import Path
 
     from singer_sdk.helpers.types import Context
@@ -127,7 +128,7 @@ class GoogleSearchConsoleStream(Stream):
                 if rows := resp.get("rows"):
                     for row in rows:
                         dim_values = row.pop("keys")
-                        for k, v in zip(self.dimensions, dim_values):
+                        for k, v in zip(self.dimensions, dim_values, strict=False):
                             row[k] = v
                         row["site_url"] = site_url
                         yield row
