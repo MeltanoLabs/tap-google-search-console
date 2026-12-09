@@ -8,11 +8,13 @@ import datetime as dt
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
+from singer_sdk import SchemaDirectory, StreamSchema
 from singer_sdk.streams import Stream
+
+from tap_google_search_console import schemas
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from pathlib import Path
 
     from singer_sdk.helpers.types import Context
 
@@ -46,6 +48,7 @@ class GoogleSearchConsoleStream(Stream):
     dimensions: tuple[str, ...]
     replication_key = "date"
     agg_type: AggType = AggType.auto
+    schema = StreamSchema(SchemaDirectory(schemas))
 
     def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         self.service = kwargs.pop("service")
@@ -163,8 +166,3 @@ class GoogleSearchConsoleStream(Stream):
                     step += 1
                 else:
                     break
-
-    @property
-    def schema_filepath(self) -> Path | None:
-        """Return schema filepath."""
-        return super().schema_filepath
