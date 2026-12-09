@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 API_SERVICE_NAME = "searchconsole"
 API_VERSION = "v1"
-NOW = datetime.datetime.now(tz=datetime.timezone.utc).date()
+NOW = dt.datetime.now(tz=dt.timezone.utc).date()
 
 BLOCK_SIZE = 25000
 NUM_RETRIES = 5
@@ -71,11 +71,7 @@ class GoogleSearchConsoleStream(Stream):
     def datastate(self) -> str:
         """Return enum corresponding to whether API should include."""
         """freshest data or not."""
-        choice = (
-            DataState.all
-            if self.config.get("include_freshest_data")
-            else DataState.final
-        )
+        choice = DataState.all if self.config.get("include_freshest_data") else DataState.final
         return choice.name
 
     def _get_request_body(self, day: str) -> dict:
@@ -96,14 +92,11 @@ class GoogleSearchConsoleStream(Stream):
         backfill = self.config["backfill_days"]
 
         # add in a couple days to cover overlap
-        starting_ts = datetime.datetime.fromisoformat(input_ts) - datetime.timedelta(
+        starting_ts = dt.datetime.fromisoformat(input_ts) - dt.timedelta(
             days=backfill,
         )
-        delta = datetime.datetime.fromisoformat(self.end_date) - starting_ts
-        return [
-            (starting_ts + datetime.timedelta(days=d)).date().isoformat()
-            for d in range(delta.days)
-        ]
+        delta = dt.datetime.fromisoformat(self.end_date) - starting_ts
+        return [(starting_ts + dt.timedelta(days=d)).date().isoformat() for d in range(delta.days)]
 
     def get_records(
         self,

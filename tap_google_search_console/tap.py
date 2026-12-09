@@ -145,8 +145,7 @@ class TapGoogleSearchConsole(Tap):
                 token=oauth_credentials.get("access_token"),
                 refresh_token=oauth_credentials.get("refresh_token"),
                 refresh_proxy_url=oauth_credentials.get("refresh_proxy_url"),
-                refresh_proxy_url_auth=oauth_credentials.get(
-                    "refresh_proxy_url_auth"),
+                refresh_proxy_url_auth=oauth_credentials.get("refresh_proxy_url_auth"),
             )
 
         client_secrets_raw = self.config["client_secrets"]
