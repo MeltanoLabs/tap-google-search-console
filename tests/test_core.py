@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Meltano.
+# Copyright (c) 2026-2027 Meltano.
 
 """Tests standard tap features using the built-in SDK tests library."""
 
